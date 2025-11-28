@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - EarningElevate</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- FIREBASE SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
+
+        :root {
+            --primary-color: #483D8B;
+            --secondary-color: #6a5acd;
+            --dark-bg: #1a1a2e;
+            --light-bg: #2c2c54;
+            --card-bg: #16213e;
+            --text-color: #ffffff;
+            --text-muted: #a9a9b2;
+            --green: #2ecc71;
+            --red: #e74c3c;
+            --orange: #f39c12;
+            --blue: #3498db;
+            --yellow: #f1c40f;
+            --purple: #9b59b6;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+
+        body {
+            background-color: var(--dark-bg);
+            color: var(--text-color);
+            line-height: 1.6;
+        }
+
+        /* --- LOGIN PAGE --- */
+        #login-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        #login-box {
+            width: 100%;
+            max-width: 400px;
+            background-color: var(--light-bg);
+            padding: 40px 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            text-align: center;
+        }
+
+        .login-title {
+            font-size: 2em;
+            font-weight: 700;
+            margin-bottom: 30px;
+            color: var(--primary-color);
+        }
+        .login-title span { color: var(--green); }
+        
+        #login-form input {
+            width: 100%;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            border: 1px solid var(--primary-color);
+            background: var(--dark-bg);
+            color: var(--text-color);
+            font-size: 1em;
+        }
+
+        #login-btn {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            background-color: var(--primary-color);
+            color: white;
+            font-size: 1.2em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+        #login-btn:hover { background-color: var(--secondary-color); }
+        #login-error { color: var(--red); margin-top: 15px; display: none; }
+
+        /* --- ADMIN DASHBOARD --- */
+        #admin-dashboard {
+            display: none;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+        
+        /* Header */
+        .header {
+            background-color: var(--light-bg);
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .header-title { font-size: 1.5em; font-weight: 700; }
+        .header-title span { color: var(--green); }
+        #logout-btn {
+            background: var(--red);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            padding: 8px 15px;
+            cursor: pointer;
+            font-weight: 500;
+        }
+
+        /* Dashboard Navigation */
+        .dashboard-nav {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            padding: 20px;
+            margin-bottom: 25px;
+        }
+        
+        .nav-card {
+            background-color: var(--card-bg);
+            padding: 25px 20px;
+            border-radius: 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            border: 2px solid transparent;
+        }
+        
+        .nav-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--secondary-color);
+            box-shadow: 0 6px 15px rgba(0,0,0,0.3);
+        }
+        
+        .nav-card.users { border-top: 4px solid var(--blue); }
+        .nav-card.deposits { border-top: 4px solid var(--yellow); }
+        .nav-card.withdrawals { border-top: 4px solid var(--orange); }
+        .nav-card.video { border-top: 4px solid var(--purple); }
+        
+        .nav-card i {
+            font-size: 2.5em;
+            margin-bottom: 15px;
+            display: block;
+        }
+        
+        .nav-card.users i { color: var(--blue); }
+        .nav-card.deposits i { color: var(--yellow); }
+        .nav-card.withdrawals i { color: var(--orange); }
+        .nav-card.video i { color: var(--purple); }
+        
+        .nav-card h3 {
+            font-size: 1.2em;
+            margin-bottom: 10px;
+        }
+        
+        .nav-card p {
+            color: var(--text-muted);
+            font-size: 0.9em;
+        }
+
+        /* Main Content */
+        .main-content {
+            padding: 0 20px 20px;
+            flex: 1;
+        }
+        
+        .content-section {
+            background-color: var(--light-bg);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            display: none;
+        }
+        
+        .content-section.active {
+            display: block;
+        }
+        
+        .section-title {
+            font-size: 1.6em;
+            font-weight: 600;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--primary-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .back-button {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            padding: 8px 15px;
+            cursor: pointer;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .back-button i {
+            font-size: 0.9em;
+        }
+
+        /* Table Styling */
+        .responsive-table {
+            width: 100%;
+            overflow-x: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 600px;
+        }
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid var(--secondary-color);
+        }
+        th {
+            background-color: var(--primary-color);
+            font-weight: 600;
+        }
+        tr:nth-child(even) {
+            background-color: #2f2f5e;
+        }
+        .status-badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.8em;
+            font-weight: 500;
+        }
+        .status-pending { background-color: var(--yellow); color: #000; }
+        .status-approved { background-color: var(--green); }
+        .status-rejected { background-color: var(--red); }
+        .status-active { background-color: var(--green); }
+        .status-blocked { background-color: var(--red); }
+
+        /* Action Buttons & Inputs */
+        .action-btn {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 5px;
+            color: white;
+            cursor: pointer;
+            font-weight: 500;
+            margin: 0 2px;
+            font-size: 0.9em;
+        }
+        .btn-approve { background-color: var(--green); }
+        .btn-reject { background-color: var(--red); }
+        .btn-update { background-color: var(--blue); }
+        .btn-block { background-color: var(--red); }
+        .btn-unblock { background-color: var(--green); }
+        
+        .balance-input {
+            width: 80px;
+            padding: 6px;
+            border-radius: 5px;
+            border: 1px solid var(--text-muted);
+            background-color: var(--dark-bg);
+            color: var(--text-color);
+            margin-right: 5px;
+        }
+        
+        /* Settings Section */
+        .settings-form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-width: 500px;
+        }
+        .settings-form-group input {
+            padding: 12px;
+            border-radius: 5px;
+            border: 1px solid var(--text-muted);
+            background-color: var(--dark-bg);
+            color: var(--text-color);
+            font-size: 1em;
+        }
+        #save-settings-btn {
+            background-color: var(--orange);
+            color: white;
+            padding: 12px;
+            border: none;
+            border-radius: 5px;
+            font-size: 1em;
+            cursor: pointer;
+            align-self: flex-start;
+            margin-top: 10px;
+        }
+        .loading-message, .no-data-message {
+            text-align: center;
+            padding: 20px;
+            color: var(--text-muted);
+            font-style: italic;
+        }
+        
+        /* Toast Notification */
+        #toast {
+            visibility: hidden;
+            min-width: 250px;
+            margin-left: -125px;
+            background-color: var(--green);
+            color: #fff;
+            text-align: center;
+            border-radius: 2px;
+            padding: 16px;
+            position: fixed;
+            z-index: 1000;
+            left: 50%;
+            top: 30px;
+            font-size: 17px;
+        }
+        #toast.show {
+            visibility: visible;
+            -webkit-animation: fadein 0.5s, fadeout 0.5s 2.5s;
+            animation: fadein 0.5s, fadeout 0.5s 2.5s;
+        }
+        @-webkit-keyframes fadein {
+            from {top: 0; opacity: 0;} 
+            to {top: 30px; opacity: 1;}
+        }
+        @keyframes fadein {
+            from {top: 0; opacity: 0;}
+            to {top: 30px; opacity: 1;}
+        }
+        @-webkit-keyframes fadeout {
+            from {top: 30px; opacity: 1;} 
+            to {top: 0; opacity: 0;}
+        }
+        @keyframes fadeout {
+            from {top: 30px; opacity: 1;}
+            to {top: 0; opacity: 0;}
+        }
+        
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            .dashboard-nav {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 15px;
+            }
+            
+            .nav-card {
+                padding: 20px 15px;
+            }
+            
+            .nav-card i {
+                font-size: 2em;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .dashboard-nav {
+                grid-template-columns: 1fr;
+            }
+            
+            .nav-card h3 {
+                font-size: 1.1em;
+            }
+            
+            table { min-width: 500px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Toast Notification -->
+    <div id="toast"></div>
+
+    <!-- LOGIN PAGE -->
+    <div id="login-container">
+        <div id="login-box">
+            <h1 class="login-title">Admin <span>Panel</span></h1>
+            <form id="login-form">
+                <input type="email" id="email" placeholder="Email" required>
+                <input type="password" id="password" placeholder="Password" required>
+                <button type="submit" id="login-btn">Login</button>
+                <p id="login-error"></p>
+            </form>
+        </div>
+    </div>
+
+    <!-- ADMIN DASHBOARD -->
+    <div id="admin-dashboard">
+        <header class="header">
+            <h1 class="header-title">Admin <span>Panel</span></h1>
+            <button id="logout-btn">Logout</button>
+        </header>
+
+        <div class="dashboard-nav">
+            <div class="nav-card users" data-section="users">
+                <i class="fas fa-users"></i>
+                <h3>Users Management</h3>
+                <p>View, block/unblock, edit balance</p>
+            </div>
+            <div class="nav-card deposits" data-section="deposits">
+                <i class="fas fa-money-bill-wave"></i>
+                <h3>Deposit Requests</h3>
+                <p>Approve/reject deposits</p>
+            </div>
+            <div class="nav-card withdrawals" data-section="withdrawals">
+                <i class="fas fa-wallet"></i>
+                <h3>Withdrawal Requests</h3>
+                <p>Approve/reject withdrawals</p>
+            </div>
+            <div class="nav-card video" data-section="video">
+                <i class="fas fa-video"></i>
+                <h3>Add Video Link</h3>
+                <p>Manage video content</p>
+            </div>
+        </div>
+
+        <main class="main-content">
+            <!-- USERS SECTION -->
+            <section id="users-section" class="content-section">
+                <div class="section-title">
+                    <span>Users Management</span>
+                    <button class="back-button" onclick="showDashboard()">
+                        <i class="fas fa-arrow-left"></i> Back to Dashboard
+                    </button>
+                </div>
+                <div class="responsive-table">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Username</th>
+                                <th>Email</th>
+                                <th>Phone</th>
+                                <th>Balance (PKR)</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="users-table-body">
+                           <!-- JS dynamically adds user rows here -->
+                           <tr><td colspan="6" class="loading-message">Loading users...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- DEPOSIT REQUESTS SECTION -->
+            <section id="deposits-section" class="content-section">
+                <div class="section-title">
+                    <span>Deposit Requests</span>
+                    <button class="back-button" onclick="showDashboard()">
+                        <i class="fas fa-arrow-left"></i> Back to Dashboard
+                    </button>
+                </div>
+                <div class="responsive-table">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>User</th>
+                                <th>Plan</th>
+                                <th>Amount</th>
+                                <th>Details</th>
+                                <th>Date</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="deposits-table-body">
+                            <!-- JS dynamically adds deposit rows here -->
+                            <tr><td colspan="6" class="loading-message">Loading deposit requests...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- WITHDRAWAL REQUESTS SECTION -->
+            <section id="withdrawals-section" class="content-section">
+                <div class="section-title">
+                    <span>Withdrawal Requests</span>
+                    <button class="back-button" onclick="showDashboard()">
+                        <i class="fas fa-arrow-left"></i> Back to Dashboard
+                    </button>
+                </div>
+                <div class="responsive-table">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>User</th>
+                                <th>Method</th>
+                                <th>Account Details</th>
+                                <th>Amount</th>
+                                <th>Date</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="withdrawals-table-body">
+                            <!-- JS dynamically adds withdrawal rows here -->
+                             <tr><td colspan="6" class="loading-message">Loading withdrawal requests...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- VIDEO LINK SECTION -->
+            <section id="video-section" class="content-section">
+                <div class="section-title">
+                    <span>Add Video Link</span>
+                    <button class="back-button" onclick="showDashboard()">
+                        <i class="fas fa-arrow-left"></i> Back to Dashboard
+                    </button>
+                </div>
+                <div class="settings-form-group">
+                    <label for="video-url">YouTube Video URL:</label>
+                    <input type="text" id="video-url" placeholder="Enter new YouTube video URL">
+                    <button id="save-settings-btn">Save Video Link</button>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        // --- Firebase Configuration ---
+        const firebaseConfig = {
+            apiKey: "AIzaSyBHGsm1K2fXh-oBoTsIgVpS63HjrdY0PBo",
+            authDomain: "gh-b2b.firebaseapp.com",
+            projectId: "gh-b2b",
+            storageBucket: "gh-b2b.firebasestorage.app",
+            messagingSenderId: "523488135722",
+            appId: "1:523488135722:web:3c10d1abcd19ee9c1ed153"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+
+        // --- DOM Elements ---
+        const loginContainer = document.getElementById('login-container');
+        const adminDashboard = document.getElementById('admin-dashboard');
+        const loginForm = document.getElementById('login-form');
+        const loginError = document.getElementById('login-error');
+        const logoutBtn = document.getElementById('logout-btn');
+        const toast = document.getElementById('toast');
+        const navCards = document.querySelectorAll('.nav-card');
+        const contentSections = document.querySelectorAll('.content-section');
+
+        // --- Toast Function ---
+        function showToast(message, isSuccess = true) {
+            toast.textContent = message;
+            toast.style.backgroundColor = isSuccess ? 'var(--green)' : 'var(--red)';
+            toast.className = "show";
+            setTimeout(function(){ toast.className = toast.className.replace("show", ""); }, 3000);
+        }
+
+        // --- Login Logic ---
+        loginForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+
+            // Hardcoded credentials
+            if (email === 'admin@gmail.com' && password === 'admin123') {
+                loginContainer.style.display = 'none';
+                adminDashboard.style.display = 'flex';
+                // Store login state
+                sessionStorage.setItem('isAdminLoggedIn', 'true');
+                // Fetch all data
+                loadAllData();
+            } else {
+                loginError.textContent = 'Invalid email or password.';
+                loginError.style.display = 'block';
+            }
+        });
+
+        // --- Logout Logic ---
+        logoutBtn.addEventListener('click', () => {
+            sessionStorage.removeItem('isAdminLoggedIn');
+            loginContainer.style.display = 'flex';
+            adminDashboard.style.display = 'none';
+            // Clear input fields on logout
+            document.getElementById('email').value = '';
+            document.getElementById('password').value = '';
+            loginError.style.display = 'none';
+        });
+
+        // --- Show Dashboard ---
+        function showDashboard() {
+            contentSections.forEach(section => {
+                section.classList.remove('active');
+            });
+        }
+
+        // --- Navigation Logic ---
+        navCards.forEach(card => {
+            card.addEventListener('click', () => {
+                const sectionId = card.getAttribute('data-section');
+                contentSections.forEach(section => section.classList.remove('active'));
+                document.getElementById(`${sectionId}-section`).classList.add('active');
+            });
+        });
+
+        // --- Check Login State on Page Load ---
+        document.addEventListener('DOMContentLoaded', () => {
+            if (sessionStorage.getItem('isAdminLoggedIn') === 'true') {
+                loginContainer.style.display = 'none';
+                adminDashboard.style.display = 'flex';
+                loadAllData();
+            }
+        });
+
+        // --- FIREBASE DATA HANDLING ---
+        function loadAllData() {
+            loadUsers();
+            loadDeposits();
+            loadWithdrawals();
+            loadSettings();
+        }
+
+        // 1. Load All Users (Newest first)
+        function loadUsers() {
+            const usersRef = database.ref('users');
+            const usersTableBody = document.getElementById('users-table-body');
+            
+            usersRef.once('value', (snapshot) => {
+                usersTableBody.innerHTML = '';
+                if (!snapshot.exists()) {
+                    usersTableBody.innerHTML = '<tr><td colspan="6" class="no-data-message">No users found.</td></tr>';
+                    return;
+                }
+                
+                const usersArray = [];
+                snapshot.forEach(childSnapshot => {
+                    usersArray.push({
+                        id: childSnapshot.key,
+                        ...childSnapshot.val()
+                    });
+                });
+                
+                // Sort by createdAt descending (newest first)
+                usersArray.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                
+                let userRows = '';
+                usersArray.forEach(user => {
+                    const joinDate = user.createdAt ? new Date(user.createdAt).toLocaleDateString() : 'N/A';
+                    const status = user.isBlocked ? 'Blocked' : 'Active';
+                    const statusClass = user.isBlocked ? 'status-blocked' : 'status-active';
+                    const phone = user.phone || 'N/A';
+                    
+                    userRows += `
+                        <tr>
+                            <td>${user.username || 'N/A'}</td>
+                            <td>${user.email || 'N/A'}</td>
+                            <td>${phone}</td>
+                            <td>
+                                <input type="number" class="balance-input" value="${user.balance || 0}" id="balance-${user.id}">
+                                <button class="action-btn btn-update" onclick="updateBalance('${user.id}')">Update</button>
+                            </td>
+                            <td><span class="status-badge ${statusClass}">${status}</span></td>
+                            <td>
+                                ${user.isBlocked ? 
+                                    `<button class="action-btn btn-unblock" onclick="toggleUserBlock('${user.id}', false)">Unblock</button>` : 
+                                    `<button class="action-btn btn-block" onclick="toggleUserBlock('${user.id}', true)">Block</button>`
+                                }
+                            </td>
+                        </tr>
+                    `;
+                });
+                usersTableBody.innerHTML = userRows;
+            });
+        }
+
+        // 2. Load Pending Deposits
+        function loadDeposits() {
+            const depositsRef = database.ref('deposits').orderByChild('createdAt');
+            const depositsTableBody = document.getElementById('deposits-table-body');
+            
+            depositsRef.once('value', (snapshot) => {
+                depositsTableBody.innerHTML = '';
+                if (!snapshot.exists()) {
+                    depositsTableBody.innerHTML = '<tr><td colspan="6" class="no-data-message">No pending deposit requests.</td></tr>';
+                    return;
+                }
+                
+                const deposits = [];
+                snapshot.forEach(childSnapshot => {
+                    const depositData = childSnapshot.val();
+                    if (depositData.status === 'pending') {
+                        deposits.push({
+                            id: childSnapshot.key,
+                            ...depositData
+                        });
+                    }
+                });
+                
+                deposits.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                
+                if (deposits.length === 0) {
+                    depositsTableBody.innerHTML = '<tr><td colspan="6" class="no-data-message">No pending deposit requests.</td></tr>';
+                    return;
+                }
+                
+                let rows = '';
+                deposits.forEach(deposit => {
+                    const depositDate = deposit.createdAt ? new Date(deposit.createdAt).toLocaleString() : 'N/A';
+                    rows += `
+                        <tr>
+                            <td>${deposit.username || 'N/A'}</td>
+                            <td>${deposit.planName || 'N/A'}</td>
+                            <td>PKR ${deposit.amount || 0}</td>
+                            <td>
+                                <strong>TID:</strong> ${deposit.transactionId || 'N/A'}<br>
+                                <strong>Sender:</strong> ${deposit.senderName || 'N/A'}<br>
+                                <strong>Account:</strong> ${deposit.senderAccountNo || 'N/A'}
+                            </td>
+                            <td>${depositDate}</td>
+                            <td>
+                                <button class="action-btn btn-approve" onclick="handleDeposit('${deposit.id}', 'approved')">Approve</button>
+                                <button class="action-btn btn-reject" onclick="handleDeposit('${deposit.id}', 'rejected')">Reject</button>
+                            </td>
+                        </tr>
+                    `;
+                });
+                depositsTableBody.innerHTML = rows;
+            });
+        }
+
+        // 3. Load Pending Withdrawals
+        function loadWithdrawals() {
+            const withdrawalsRef = database.ref('withdrawals').orderByChild('createdAt');
+            const withdrawalsTableBody = document.getElementById('withdrawals-table-body');
+            
+            withdrawalsRef.once('value', (snapshot) => {
+                withdrawalsTableBody.innerHTML = '';
+                if (!snapshot.exists()) {
+                    withdrawalsTableBody.innerHTML = '<tr><td colspan="6" class="no-data-message">No pending withdrawal requests.</td></tr>';
+                    return;
+                }
+                
+                const withdrawals = [];
+                snapshot.forEach(childSnapshot => {
+                    const wData = childSnapshot.val();
+                    if (wData.status === 'pending') {
+                        withdrawals.push({
+                            id: childSnapshot.key,
+                            ...wData
+                        });
+                    }
+                });
+                
+                withdrawals.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                
+                if (withdrawals.length === 0) {
+                    withdrawalsTableBody.innerHTML = '<tr><td colspan="6" class="no-data-message">No pending withdrawal requests.</td></tr>';
+                    return;
+                }
+                
+                let rows = '';
+                withdrawals.forEach(w => {
+                    const withdrawalDate = w.createdAt ? new Date(w.createdAt).toLocaleString() : 'N/A';
+                    rows += `
+                        <tr>
+                            <td>${w.username || 'N/A'}</td>
+                            <td>${w.method || 'N/A'}</td>
+                            <td>
+                                <strong>Name:</strong> ${w.accountName || 'N/A'}<br>
+                                <strong>No:</strong> ${w.accountNo || 'N/A'}
+                            </td>
+                            <td>PKR ${w.amount || 0}</td>
+                            <td>${withdrawalDate}</td>
+                            <td>
+                                <button class="action-btn btn-approve" onclick="handleWithdrawal('${w.id}', 'approved', '${w.userId}', ${w.amount})">Approve</button>
+                                <button class="action-btn btn-reject" onclick="handleWithdrawal('${w.id}', 'rejected', '${w.userId}', ${w.amount})">Reject</button>
+                            </td>
+                        </tr>
+                    `;
+                });
+                withdrawalsTableBody.innerHTML = rows;
+            });
+        }
+        
+        // 4. Load Settings
+        function loadSettings() {
+            const videoUrlRef = database.ref('settings/video_ad/url');
+            videoUrlRef.once('value', (snapshot) => {
+                if(snapshot.exists()){
+                    document.getElementById('video-url').value = snapshot.val();
+                }
+            });
+        }
+
+        // --- ACTION FUNCTIONS ---
+
+        // Update User Balance
+        function updateBalance(userId) {
+            const newBalanceInput = document.getElementById(`balance-${userId}`);
+            const newBalance = parseFloat(newBalanceInput.value);
+
+            if (isNaN(newBalance) || newBalance < 0) {
+                showToast('Please enter a valid balance.', false);
+                return;
+            }
+
+            database.ref('users/' + userId).update({
+                balance: newBalance
+            }).then(() => {
+                showToast('Balance updated successfully!');
+            }).catch(error => {
+                showToast('Error: ' + error.message, false);
+            });
+        }
+
+        // Toggle User Block Status
+        function toggleUserBlock(userId, block) {
+            database.ref('users/' + userId).update({
+                isBlocked: block
+            }).then(() => {
+                showToast(`User ${block ? 'blocked' : 'unblocked'} successfully!`);
+                loadUsers();
+            }).catch(error => {
+                showToast('Error: ' + error.message, false);
+            });
+        }
+
+        // Handle Deposit Request
+        function handleDeposit(depositId, newStatus) {
+            database.ref('deposits/' + depositId).update({
+                status: newStatus
+            }).then(() => {
+                showToast(`Deposit request has been ${newStatus}.`);
+                loadDeposits();
+            }).catch(error => {
+                showToast('Error: ' + error.message, false);
+            });
+        }
+
+        // Handle Withdrawal Request
+        function handleWithdrawal(withdrawalId, newStatus, userId, amount) {
+            const withdrawalRef = database.ref('withdrawals/' + withdrawalId);
+            
+            if (newStatus === 'rejected') {
+                const userBalanceRef = database.ref('users/' + userId + '/balance');
+                userBalanceRef.transaction((currentBalance) => {
+                    return (currentBalance || 0) + amount;
+                }).then(() => {
+                    withdrawalRef.update({ status: 'rejected' }).then(() => {
+                        showToast('Request rejected and amount refunded to user.');
+                        loadWithdrawals();
+                    });
+                }).catch(error => {
+                    showToast('Error refunding amount: ' + error.message, false);
+                });
+            } else {
+                withdrawalRef.update({
+                    status: newStatus
+                }).then(() => {
+                    showToast(`Withdrawal request has been ${newStatus}.`);
+                    loadWithdrawals();
+                }).catch(error => {
+                    showToast('Error: ' + error.message, false);
+                });
+            }
+        }
+        
+        // Save Settings
+        document.getElementById('save-settings-btn').addEventListener('click', () => {
+            const newVideoUrl = document.getElementById('video-url').value;
+            if (!newVideoUrl) {
+                showToast('Please enter a video URL.', false);
+                return;
+            }
+            
+            database.ref('settings/video_ad').update({
+                url: newVideoUrl
+            }).then(() => {
+                showToast('Video link saved successfully!');
+            }).catch(error => {
+                showToast('Error: ' + error.message, false);
+            });
+        });
+
+    </script>
+</body>
+</html>
